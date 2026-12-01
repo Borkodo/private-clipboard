@@ -42,41 +42,67 @@ Register that computer's SSH public key with GitHub, either as an account key or
 git clone git@github.com:Borkodo/private-clipboard.git
 ```
 
-### Load the commands after cloning
+### Save a password and load commands automatically
 
 ```powershell
 cd private-clipboard
-Import-Module .\GitHubClipboard.psm1
-Initialize-GitHubClipboard
-Set-GitHubClipboardKey
+.\Setup.ps1
 ```
 
-Enter the same strong encryption passphrase on both computers. It is kept for the PowerShell session and is never written into this repository. An SSH key passphrase is separate from this shared encryption passphrase.
+Setup imports the commands into the current session, adds a managed block to your user-level PowerShell profile, and opens this local file in Notepad:
+
+```text
+%USERPROFILE%\.github-clipboard\password.txt
+```
+
+Put your shared clipboard encryption password on one line, then save. Use the same value on both computers. This is a plaintext file on each computer, outside the Git repository. Anyone who can read the file can read the password. The password is not copied into the profile or uploaded to GitHub.
+
+Every send or receive rereads the file, so editing it takes effect immediately in an already initialized session. New PowerShell windows load the commands automatically through `$PROFILE.CurrentUserAllHosts`. Setup also records the current Git installation directory for sessions where Git is missing from PATH. It preserves unrelated profile content and any existing password file; running setup again updates its own profile block. Run setup in each PowerShell edition you use, such as Windows PowerShell and PowerShell 7, since they have separate profiles.
+
+To edit the value later:
+
+```powershell
+notepad "$env:USERPROFILE\.github-clipboard\password.txt"
+```
+
+Changing the password does not re-encrypt older Git history. After changing it on both computers, send a new message before receiving with the new password.
+
+### Optional session-only setup
+
+For a password that lasts only in the current session:
+
+```powershell
+Import-Module .\GitHubClipboard.psm1
+Initialize-GithubClipboard
+Set-GithubClipboardKey
+```
+
+An SSH key passphrase and GitHub authentication credentials are separate from this shared encryption password.
 
 If your existing `SendClipLocal` / `GetClipLocal` setup already defines the shared `$Global:PasteKey`, you can reuse it without printing or copying it into this repository:
 
 ```powershell
-Set-GitHubClipboardKey -UseExistingPasteKey
+Set-GithubClipboardKey -UseExistingPasteKey
 ```
 
 ## Send and receive
 
 ```powershell
-SendClipGitHub  # Encrypt the current clipboard, commit clipboard.txt, and push.
-GetClipGitHub   # Fetch, authenticate/decrypt, copy to clipboard, and return text.
+SendClipGithub  # Encrypt the current clipboard, commit clipboard.txt, and push.
+GetClipGithub   # Fetch, authenticate/decrypt, copy to clipboard, and return text.
 ```
 
-The receiving command prints the text, matching `GetClipLocal`. Use `GetClipGitHub | Out-Null` to copy without printing. For explicit text or use without changing the clipboard:
+The receiving command prints the text, matching `GetClipLocal`. Use `GetClipGithub | Out-Null` to copy without printing. For explicit text or use without changing the clipboard:
 
 ```powershell
-SendClipGitHub -Text 'Example text'
-$received = GetClipGitHub -AsText
+SendClipGithub -Text 'Example text'
+$received = GetClipGithub -AsText
 ```
 
-Repeat module import, initialization, and key setup in a new PowerShell session. Existing clipboard functions and profiles are not modified. To initialize a different clone of this dedicated repository:
+With persistent setup, the profile loads the commands automatically. The session-only alternative needs import, initialization, and key setup in each new window. Existing `SendClipLocal` and `GetClipLocal` functions are unchanged. The preferred command names are `SendClipGithub` and `GetClipGithub`; PowerShell also accepts the previous capitalization because command names are case-insensitive. To initialize a different clone for session-only use:
 
 ```powershell
-Initialize-GitHubClipboard -RepositoryPath 'D:\Tools\private-clipboard'
+Initialize-GithubClipboard -RepositoryPath 'D:\Tools\private-clipboard'
 ```
 
 ## Behavior and limits
@@ -97,4 +123,4 @@ Initialize-GitHubClipboard -RepositoryPath 'D:\Tools\private-clipboard'
 powershell -NoProfile -File .\Test-GitHubClipboard.ps1
 ```
 
-The tests use a temporary local bare Git repository and two local clones. They use synthetic strings and never read or write your actual clipboard or connect to GitHub. Temporary test data is retained under the printed temporary directory for inspection.
+The tests use a temporary local bare Git repository, two local clones, and synthetic profile/password files. They cover saved-key startup in a fresh PowerShell process and live password edits as well as encrypted transfers. They never read or write your actual clipboard, modify your real profile/password, or connect to GitHub. Temporary test data is retained under the printed temporary directory for inspection.

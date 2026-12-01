@@ -4,6 +4,7 @@ Set-StrictMode -Version Latest
 $script:ClipRepository = $null
 $script:ClipBranch = 'main'
 $script:ClipKey = $null
+$script:ClipPasswordFile = $null
 $script:ClipMarker = 'PSENC1:'
 $script:ClipMaxBytes = 1MB
 
@@ -18,11 +19,13 @@ function Invoke-ClipGit {
     return $message
 }
 
-function Initialize-GitHubClipboard {
+function Initialize-GithubClipboard {
     [CmdletBinding()]
     param(
         [string]$RepositoryPath = $PSScriptRoot,
-        [string]$Branch = 'main'
+        [string]$Branch = 'main',
+        [string]$PasswordFile,
+        [switch]$Quiet
     )
     $null = Get-Command git -ErrorAction Stop
     $resolved = (Resolve-Path -LiteralPath $RepositoryPath -ErrorAction Stop).ProviderPath
@@ -34,10 +37,13 @@ function Initialize-GitHubClipboard {
     $null = Invoke-ClipGit $resolved @('remote', 'get-url', 'origin')
     $script:ClipRepository = $resolved
     $script:ClipBranch = $Branch
-    Write-Host "Clipboard repository ready: $resolved ($Branch)"
+    $script:ClipPasswordFile = if ([string]::IsNullOrWhiteSpace($PasswordFile)) { $null } else {
+        $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($PasswordFile)
+    }
+    if (-not $Quiet) { Write-Host "Clipboard repository ready: $resolved ($Branch)" }
 }
 
-function Set-GitHubClipboardKey {
+function Set-GithubClipboardKey {
     [CmdletBinding(DefaultParameterSetName = 'Prompt')]
     param(
         [Parameter(ParameterSetName = 'Prompt')]
@@ -48,21 +54,94 @@ function Set-GitHubClipboardKey {
     if ($UseExistingPasteKey) {
         $existing = Get-Variable PasteKey -Scope Global -ErrorAction SilentlyContinue
         if ($null -eq $existing -or [string]::IsNullOrEmpty([string]$existing.Value)) {
-            throw 'No existing global PasteKey was found. Run Set-GitHubClipboardKey to enter a passphrase.'
+            throw 'No existing global PasteKey was found. Run Set-GithubClipboardKey to enter a passphrase.'
         }
         $Passphrase = ConvertTo-SecureString -String ([string]$existing.Value) -AsPlainText -Force
     } elseif ($null -eq $Passphrase) {
         $Passphrase = Read-Host 'Shared clipboard encryption passphrase (same on both computers)' -AsSecureString
     }
     if ($Passphrase.Length -eq 0) { throw 'The encryption passphrase must not be empty.' }
+    $script:ClipPasswordFile = $null
     if ($null -ne $script:ClipKey) { $script:ClipKey.Dispose() }
     $script:ClipKey = $Passphrase.Copy()
     Write-Host 'Encryption key set for this PowerShell session.'
 }
 
+function Install-GithubClipboard {
+    [CmdletBinding()]
+    param(
+        [string]$RepositoryPath = $PSScriptRoot,
+        [string]$Branch = 'main',
+        [string]$PasswordFile = (Join-Path $env:USERPROFILE '.github-clipboard\password.txt'),
+        [string]$ProfilePath = $PROFILE.CurrentUserAllHosts
+    )
+    $resolved = (Resolve-Path -LiteralPath $RepositoryPath -ErrorAction Stop).ProviderPath
+    $passwordPath = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($PasswordFile)
+    $profilePath = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($ProfilePath)
+    $repositoryPrefix = $resolved.TrimEnd('\', '/') + [IO.Path]::DirectorySeparatorChar
+    if ($passwordPath -eq $resolved -or $passwordPath.StartsWith($repositoryPrefix, [StringComparison]::OrdinalIgnoreCase)) {
+        throw 'The password file must be outside the Git repository.'
+    }
+    if ($passwordPath -eq $profilePath) { throw 'The password and profile files must have different paths.' }
+    Initialize-GithubClipboard -RepositoryPath $resolved -Branch $Branch -PasswordFile $passwordPath -Quiet
+    $gitDirectory = Split-Path -Parent (Get-Command git -CommandType Application -ErrorAction Stop).Source
+    $modulePath = Join-Path $PSScriptRoot 'GitHubClipboard.psm1'
+    $beginMarker = '# BEGIN Github clipboard'
+    $endMarker = '# END Github clipboard'
+    $block = @(
+        $beginMarker
+        'if (-not (Get-Command git -ErrorAction SilentlyContinue)) {'
+        ('    $env:Path += '';{0}''' -f $gitDirectory.Replace("'", "''"))
+        '}'
+        ("Import-Module '{0}'" -f $modulePath.Replace("'", "''"))
+        ("Initialize-GithubClipboard -RepositoryPath '{0}' -Branch '{1}' -PasswordFile '{2}' -Quiet" -f
+            $resolved.Replace("'", "''"), $Branch.Replace("'", "''"), $passwordPath.Replace("'", "''"))
+        $endMarker
+    ) -join "`r`n"
+    $contents = if (Test-Path -LiteralPath $profilePath) { [IO.File]::ReadAllText($profilePath) } else { '' }
+    $begin = $contents.IndexOf($beginMarker, [StringComparison]::Ordinal)
+    $end = $contents.IndexOf($endMarker, [StringComparison]::Ordinal)
+    if ($begin -ge 0 -or $end -ge 0) {
+        if ($begin -lt 0 -or $end -lt $begin -or
+            $contents.IndexOf($beginMarker, $begin + $beginMarker.Length, [StringComparison]::Ordinal) -ge 0 -or
+            $contents.IndexOf($endMarker, $end + $endMarker.Length, [StringComparison]::Ordinal) -ge 0) {
+            throw 'The existing Github clipboard profile block is incomplete or duplicated. Review it before installing.'
+        }
+        $contents = $contents.Substring(0, $begin) + $block + $contents.Substring($end + $endMarker.Length)
+    } else {
+        if ($contents.Length -gt 0 -and -not $contents.EndsWith("`n")) { $contents += "`r`n" }
+        $contents += "`r`n" + $block + "`r`n"
+    }
+    $null = [IO.Directory]::CreateDirectory((Split-Path -Parent $passwordPath))
+    $null = [IO.Directory]::CreateDirectory((Split-Path -Parent $profilePath))
+    if (-not (Test-Path -LiteralPath $passwordPath)) {
+        [IO.File]::WriteAllText($passwordPath, '', (New-Object Text.UTF8Encoding($false)))
+    }
+    # A BOM preserves non-ASCII paths when Windows PowerShell 5.1 reads the profile.
+    [IO.File]::WriteAllText($profilePath, $contents, (New-Object Text.UTF8Encoding($true)))
+    Write-Host "Commands installed for this session and future PowerShell windows."
+    Write-Host "Plaintext password file: $passwordPath"
+    Write-Host 'Save the same password on both computers. Changes apply on the next send or receive.'
+    return [PSCustomObject]@{ PasswordFile = $passwordPath; ProfilePath = $profilePath; RepositoryPath = $resolved }
+}
+
+function Read-ClipPasswordFile {
+    if (-not (Test-Path -LiteralPath $script:ClipPasswordFile -PathType Leaf)) {
+        throw "Password file is missing: $($script:ClipPasswordFile)"
+    }
+    $plain = [IO.File]::ReadAllText($script:ClipPasswordFile).TrimEnd([char[]]"`r`n")
+    if ([string]::IsNullOrWhiteSpace($plain) -or $plain.Contains("`r") -or $plain.Contains("`n")) {
+        throw "Save a nonempty, single-line password in $($script:ClipPasswordFile)"
+    }
+    $replacement = ConvertTo-SecureString -String $plain -AsPlainText -Force
+    if ($null -ne $script:ClipKey) { $script:ClipKey.Dispose() }
+    $script:ClipKey = $replacement
+}
+
 function Assert-ClipReady {
-    if ($null -eq $script:ClipRepository) { throw 'Run Initialize-GitHubClipboard first.' }
-    if ($null -eq $script:ClipKey) { throw 'Run Set-GitHubClipboardKey first.' }
+    if ($null -eq $script:ClipRepository) { throw 'Run Initialize-GithubClipboard first.' }
+    if ($null -ne $script:ClipPasswordFile) { Read-ClipPasswordFile }
+    if ($null -eq $script:ClipKey) { throw 'Run Set-GithubClipboardKey first.' }
 }
 
 function Get-ClipPassphrase {
@@ -162,7 +241,7 @@ function Update-ClipRemote {
     $null = Invoke-ClipGit $script:ClipRepository @('fetch', '--quiet', 'origin', $refspec)
 }
 
-function SendClipGitHub {
+function SendClipGithub {
     [CmdletBinding()]
     param([AllowEmptyString()][string]$Text)
     Assert-ClipReady
@@ -199,7 +278,7 @@ function SendClipGitHub {
     Write-Host 'Encrypted clipboard sent to GitHub.'
 }
 
-function GetClipGitHub {
+function GetClipGithub {
     [CmdletBinding()]
     param([switch]$AsText)
     Assert-ClipReady
@@ -215,4 +294,4 @@ $ExecutionContext.SessionState.Module.OnRemove = {
     if ($null -ne $script:ClipKey) { $script:ClipKey.Dispose() }
 }
 
-Export-ModuleMember -Function Initialize-GitHubClipboard, Set-GitHubClipboardKey, SendClipGitHub, GetClipGitHub
+Export-ModuleMember -Function Initialize-GithubClipboard, Set-GithubClipboardKey, Install-GithubClipboard, SendClipGithub, GetClipGithub
