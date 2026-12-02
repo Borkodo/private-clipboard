@@ -2,6 +2,8 @@
 
 Explicitly send and receive encrypted text using Git over HTTPS or SSH. Requires Windows PowerShell 5.1 or newer and Git. No clipboard polling or automatic sending takes place.
 
+For remote Codex questions through separate encrypted files, see [AskCode and GetCode](CODE-RELAY.md).
+
 ## First use on each computer
 
 The private GitHub repository must already exist. Both computers need read/write access to send in both directions. Choose the permitted connection method below. They can use different methods: for example, SSH on one computer and HTTPS on the other.
