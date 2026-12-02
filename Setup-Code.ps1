@@ -7,7 +7,7 @@ $options = @{}
 if ($Worker) {
     if (-not $Workspace) { throw 'Specify -Workspace <local repository> when installing the worker.' }
     $options.Workspace = $Workspace
-    $options.CodexPath = (Get-Command codex.exe -CommandType Application -ErrorAction Stop).Source
+    $options.CodexPath = (Get-Command codex.exe -CommandType Application -ErrorAction Stop | Select-Object -First 1).Source
 }
 $null = Install-GithubCode @options
 if ($Worker) { Start-CodeWorker }

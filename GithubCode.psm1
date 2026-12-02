@@ -36,7 +36,7 @@ function Stop-CodeProcess($Process) {
     }
 }
 function Invoke-CodeGit([string]$Repository, [string[]]$Arguments, [string]$InputText = '', [hashtable]$Environment = @{}, [switch]$AllowFailure) {
-    $git = (Get-Command git.exe -CommandType Application -ErrorAction Stop).Source
+    $git = (Get-Command git.exe -CommandType Application -ErrorAction Stop | Select-Object -First 1).Source
     $settings = @{ GIT_TERMINAL_PROMPT = '0'; GCM_INTERACTIVE = 'never'; GIT_AUTHOR_NAME = 'Code Relay'; GIT_COMMITTER_NAME = 'Code Relay'; GIT_AUTHOR_EMAIL = 'code-relay@localhost'; GIT_COMMITTER_EMAIL = 'code-relay@localhost' }
     foreach ($key in $Environment.Keys) { $settings[$key] = $Environment[$key] }
     $args = @('-c', "safe.directory=$($Repository.Replace('\','/'))", '-c', 'commit.gpgsign=false', '-C', $Repository) + $Arguments
@@ -198,7 +198,7 @@ function Install-GithubCode {
     $script:CodeConfigPath = $path
     $begin = '# BEGIN Github Code'; $end = '# END Github Code'
     $module = Join-Path $PSScriptRoot 'GithubCode.psm1'
-    $gitDirectory = Split-Path (Get-Command git.exe -CommandType Application).Source
+    $gitDirectory = Split-Path (Get-Command git.exe -CommandType Application | Select-Object -First 1).Source
     $block = @($begin, 'if (-not (Get-Command git.exe -ErrorAction SilentlyContinue)) {',
         ("    `$env:Path += ';{0}'" -f $gitDirectory.Replace("'", "''")), '}',
         ("Import-Module '{0}'" -f $module.Replace("'", "''")),
