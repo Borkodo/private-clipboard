@@ -55,7 +55,7 @@ Stop-CodeWorker      # Request a stop, including its current Codex job
 
 The host needs Git authentication, an authenticated Codex CLI, internet access, and an awake Windows session. Closing the terminal is fine; rebooting or signing out stops the listener. Run `Start-CodeWorker` again after signing in. Closing a laptop lid or allowing Windows to sleep can interrupt requests. There is no automatic startup task.
 
-The worker runs `codex exec` with a read-only sandbox, approval requests disabled, and user CLI configuration ignored. It can inspect the host checkout and suggest commands or patches. This first version does not apply changes or deploy anything. Requests are passed as input text, never executed as PowerShell commands. Git polling does not invoke the model; each accepted question invokes Codex and uses the host account's normal limits.
+The worker runs `codex exec` with a read-only sandbox, approval requests disabled, and user CLI configuration ignored. It explicitly selects the host's already configured `elevated` Windows sandbox (sandboxed commands themselves run without administrator privileges). A different host needs that sandbox set up first; see the [official Windows sandbox documentation](https://learn.chatgpt.com/docs/windows/windows-sandbox). It can inspect the host checkout and suggest commands or patches. This first version does not apply changes or deploy anything. Requests are passed as input text, never executed as PowerShell commands. Git polling does not invoke the model; each accepted question invokes Codex and uses the host account's normal limits.
 
 ## Storage and troubleshooting
 

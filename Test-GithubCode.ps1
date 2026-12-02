@@ -94,7 +94,7 @@ FinishJob $job
 Check ((GetCode) -ceq ('fake-answer:'+$question)) 'Literal multiline Unicode travels through stdin and reply'
 Check ((Invocations) -eq 1) 'One request executes once'
 $argsLine = Get-Content "$workerState\fake-invocations.txt" -Raw
-Check ($argsLine.Contains('--sandbox|read-only') -and $argsLine.Contains('--ignore-user-config') -and $argsLine.Contains('approval_policy="never"')) 'Read-only and unattended settings reach the executable intact'
+Check ($argsLine.Contains('--sandbox|read-only') -and $argsLine.Contains('--ignore-user-config') -and $argsLine.Contains('approval_policy="never"') -and $argsLine.Contains('windows.sandbox="elevated"')) 'Read-only, Windows sandbox, and unattended settings reach the executable intact'
 $raw = TestGit $clientState @('--git-dir', (Join-Path $clientState 'client.git'), 'show', 'refs/remotes/origin/codex-relay:request.txt')
 Check ($raw.StartsWith('CODE1:') -and -not $raw.Contains('SIMULATE_SLOW')) 'Remote request text is encrypted'
 $session = (Get-Content "$workerState\worker-state.json" -Raw | ConvertFrom-Json).sessionId

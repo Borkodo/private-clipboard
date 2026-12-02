@@ -253,7 +253,7 @@ function Start-CodeModel($Config, $State, $Request) {
     $run = Join-Path $Config.stateDirectory ('runs\' + $Request.id)
     $null = [IO.Directory]::CreateDirectory($run)
     $answer = Join-Path $run 'answer.txt'
-    $args = @('exec', '--ignore-user-config', '--sandbox', 'read-only', '-c', 'approval_policy="never"', '--json', '--color', 'never', '-C', $Config.workspace)
+    $args = @('exec', '--ignore-user-config', '--sandbox', 'read-only', '-c', 'approval_policy="never"', '-c', 'windows.sandbox="elevated"', '--json', '--color', 'never', '-C', $Config.workspace)
     if ($State.sessionId -and -not $Request.new) { $args += @('resume', $State.sessionId) }
     $args += @('-o', $answer, '-')
     $prompt = @'
