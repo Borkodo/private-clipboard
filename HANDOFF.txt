@@ -1,0 +1,275 @@
+GEOSERVER 3.0.2: PROTECTED ENVIRONMENT HANDOFF
+============================================
+Prepared 2026-12-02. Intended target branch: geoserver-oauth.
+
+QUICK START (PowerShell)
+
+1. Download the transfer through the private github repository you already use.
+   This is a separate branch; it does not change the clipboard commands on main.
+
+   git clone --single-branch --branch geoserver-upgrade-3.0.2 https://github.com/Borkodo/private-clipboard.git "$env:USERPROFILE\geoserver-upgrade-transfer"
+
+   If that folder already exists from a successful clone, use:
+   git -C "$env:USERPROFILE\geoserver-upgrade-transfer" pull --ff-only
+
+   No gh CLI, SSH port, new access token, or Python installation is needed.
+   Use your existing github HTTPS credentials. If you only have repository-scoped
+   SSH access, the same branch also exists at git@github.com:Borkodo/private-clipboard.git.
+
+2. Go to the actual protected backup checkout. Adjust this path if necessary:
+
+   cd 'D:\Users\kosikobk5415\WorkProjects\SMAPS\geoserver-oauth'
+   git status
+   git branch --all
+   git switch geoserver-oauth
+
+   If only origin/geoserver-oauth exists, instead use:
+   git switch --track origin/geoserver-oauth
+
+   If geoserver-oauth turns out to be the project name rather than the branch
+   name, select the correct EXISTING backup branch and pass its actual name
+   using -ExpectedBranch in the commands below. Do not invent a branch simply
+   to bypass the check.
+
+   The checkout must be clean. Commit current work separately, or explicitly
+   save it before importing:
+   git stash push -u -m 'Before GeoServer 3.0.2 transfer'
+
+   Stashing is optional and manual; do not discard existing changes. An editor
+   may modify .project automatically. Restore a stash only after reviewing how
+   it interacts with the upgrade.
+
+3. Inspect the importer and run its preflight (no working-file changes):
+
+   notepad "$env:USERPROFILE\geoserver-upgrade-transfer\Apply-Upgrade.ps1"
+   & "$env:USERPROFILE\geoserver-upgrade-transfer\Apply-Upgrade.ps1" -TargetRepo (Get-Location).Path
+
+   It checks the selected branch, clean working tree, current 3.0.0 version,
+   known WebGate source, obsolete GX filter, and all transfer chunk checksums.
+   It chooses the closest known baseline (main or release35) automatically.
+
+4. Apply the upgrade and create ONE commit on the selected branch:
+
+   & "$env:USERPROFILE\geoserver-upgrade-transfer\Apply-Upgrade.ps1" -TargetRepo (Get-Location).Path -Apply
+
+   The importer creates a backup/geoserver-3.0.2-<timestamp> recovery branch,
+   imports a self-contained Git bundle, and uses a three-way merge. It removes
+   the obsolete GX configuration only when no active chain references gx.
+   It commits the result locally and DOES NOT push or deploy.
+
+   If interrupted or conflicted, read RECOVERY.txt. Do not rerun -Apply blindly.
+   Resume with -Continue, or undo this unfinished import with -Abort.
+
+5. Review the resulting commit:
+
+   git log -1 --oneline
+   git status
+   git show --stat --oneline HEAD
+   git diff HEAD^ HEAD -- .gitlab-ci.yml pom.xml install/create-war.bat install/create-war.sh install/patch_new_libs.sh install/patch_rm_libs.sh install/WEB-INF/web.xml
+
+   The source import is large: about 19,600 upstream files. Other existing
+   GeoServer versions remain. Existing backup changes outside the upgrade are
+   preserved. The importer does not copy this computer's whole repository or
+   merge its original main history into your backup.
+
+BUILD AND TEST BEFORE PUSHING
+
+Use JDK 21, Maven 3.9.x, and Tomcat 11. JAVA_HOME must be the JDK directory,
+not its bin subdirectory. Set it to your actual local installation, then check:
+
+  java -version
+  mvn -version
+  echo $env:JAVA_HOME
+
+From the protected backup project's root, run each command separately and
+continue only when it reports BUILD SUCCESS / Created and $LASTEXITCODE is 0:
+
+  mvn -f geoserver-3.0.2/src/pom.xml clean install -DskipTests -Djavax.net.ssl.trustStoreType=WINDOWS-ROOT
+  mvn clean install -Djavax.net.ssl.trustStoreType=WINDOWS-ROOT
+  .\install\create-war.bat
+
+The first build creates the base WAR and upstream test JARs. The second builds
+our WebGate plugin, runs its six tests, and stages the plugin under target/dist.
+The packaging script combines the base WAR with WebGate and the protected
+backup's own data/configuration. Do not use -Dmaven.test.skip=true: it prevents
+creation of test JARs required by WebGate.
+
+If using a linked Git worktree, add -Dgit.commit.useNative=true to both Maven
+commands. A normal clone generally does not require it.
+
+Outputs (generated locally and by CI; do not commit these binaries):
+  geoserver-3.0.2/src/web/app/target/geoserver.war   base WAR
+  install/geoserver.war                          Windows packaged WAR
+  install/target/dist/geoserver.war              Bash/CI packaged WAR
+
+The WARs are not in the transfer. Rebuilding there uses YOUR backup's data,
+which is deliberate. This transfer contains no organization data directory,
+settings.xml, private certificate files, or old repository history.
+
+Run the repeatable smoke test, using your actual Tomcat/JDK paths:
+
+  .\install\test-war.ps1 -WarPath .\install\geoserver.war -TomcatHome 'D:\Users\kosikobk5415\Tools\tomcat-geoserver-11' -JavaHome $env:JAVA_HOME
+
+Use -Port 18081 if 18080 is already occupied. The script creates a separate
+CATALINA_BASE and external data directory, listens only on 127.0.0.1, and stops
+its Java process when finished. It does not use your existing Tomcat service.
+Its only datastore is an upstream local states shapefile. It copies stock test
+users, then exercises the packaged WebGate configuration with simulated proxy
+headers. No SMAPS/PostGIS database settings are loaded into that test catalog.
+
+The logs, results.json, and rendered states.png remain under:
+  target/smoke-3.0.2-<identifier>/
+
+You can validate only the package without Tomcat:
+  .\install\test-war.ps1 -WarPath .\install\geoserver.war -PackageOnly
+
+Optional targeted test for the new Remote IP filter:
+  mvn -f geoserver-3.0.2/src/main/pom.xml test -Dtest=RemoteIpFilterTest -Djavax.net.ssl.trustStoreType=WINDOWS-ROOT
+
+If Maven cannot download dependencies, check the protected environment's Maven
+settings/proxy/approved mirror and Java trust configuration. The transfer does
+not include a complete Maven cache. Do not treat a dependency-download failure
+as an application test failure, and do not disable TLS checks as a workaround.
+
+GITLAB AND DEPLOYMENT CHECKLIST
+
+The ticket's main acceptance is a successful GitLab build with a downloadable
+WAR, not merely a successful local build. Local testing cannot establish this.
+
+Before pushing, inspect the target branch's deployment rules and RELEASE_BRANCH
+variable. In the cached release configuration, a matching branch can trigger
+automatic deployment. The importer does not change those deployment rules.
+
+Confirm origin points at the protected BACKUP GitLab project:
+  git remote -v
+
+When the commit has been reviewed and that branch's pipeline behavior is right:
+  git push origin HEAD:geoserver-oauth
+
+If the actual branch name differs, use that name instead. Do not push the
+protected backup to the personal github remote or force-push existing branches.
+
+Check these GitLab project/group variables (they override YAML defaults):
+  SAST_SCAN_PATH=geoserver-3.0.2/src/community/security/webgate
+  FORTIFY_SCAN_PATH=geoserver-3.0.2/src/community/security/webgate
+
+Preserve the backup's JAVA21_IMAGE, RELEASE_BRANCH, scanner includes,
+webgate-dependencies artifact, credentials, runner tags and environment setup.
+The release35 transfer variant retains those cached release additions.
+No protected GitLab server was contacted or changed from the personal machine.
+
+In the successful build-job, verify BOTH artifacts exist:
+  geoserver-3.0.2/src/web/app/target/geoserver.war
+  install/target/dist/geoserver.war
+
+The build installs the base GeoServer first, then builds/tests WebGate, then
+runs create-war.sh. The final WAR should contain:
+  gs-main-3.0.2.jar             gs-sec-webgate-3.0.2.jar
+  gt-main-35.2.jar              gwc-core-2.0.2.jar
+  log4j-api/core-2.26.1.jar     postgresql-42.7.14.jar
+
+Download the GitLab-produced final WAR and run test-war.ps1 against that file
+as well. A green local test does not prove the runner produced the same package.
+
+Before actual deployment, back up the intended external GEOSERVER_DATA_DIR.
+A WAR replacement does not migrate an existing external data directory.
+If security/filter/gx is still present there, archive it OUTSIDE security/filter;
+renaming it inside that directory still allows GeoServer to scan it. Preserve
+the webgate filter and the intended security chains. The importer only changes
+the checked-in config, not a deployed external data directory.
+
+Still validate there: actual database connectivity and layers, application map
+requests, real WebGate/SSO, logout/session behavior, proxy/client IP behavior,
+and any deployment-specific extensions. Use the intended Tomcat 11 instance.
+
+WHAT CHANGED, AND WHY
+
+1. Vendored GeoServer source
+   Official 3.0.2 source was added under geoserver-3.0.2. The 19,599 upstream
+   files were compared with the official archive. The old source directories
+   remain. Original work commits were 5efe11587 (source) and 13aadc18f (integration).
+   The portable bundle uses minimal synthetic baseline commits, so your backup
+   does not need the original main commit history. Your final commit ID differs.
+
+2. Maven references and WebGate
+   The root geoserverVersion and new WebGate parent point to 3.0.2. Our custom
+   module is copied to the new source directory. Production authentication Java
+   code is unchanged. The importer checks the old module's fingerprints to avoid
+   silently dropping a newer protected-environment customization.
+
+3. Library overrides
+   GeoTools 35.2 already supplies Log4j 2.26.1 and PostgreSQL 42.7.14. The earlier
+   Log4j BOM override and JAR replacement steps were removed. The cached release
+   branch had additional hooks replacing PostgreSQL with 42.7.13; the release35
+   variant removes those obsolete hook operations too. Otherwise the Bash build
+   could downgrade the driver or fail looking for a missing replacement JAR.
+
+4. Packaging scripts
+   Both batch and Bash scripts point at 3.0.2, handle paths containing spaces,
+   check that the base WAR and WebGate JAR exist, and stop on failures. Each uses
+   temporary staging and creates the final WAR only after successful packaging.
+   Windows output remains install/geoserver.war; CI output remains
+   install/target/dist/geoserver.war. They preserve the backup's own data overlay.
+
+5. web.xml and Remote IP Resolution
+   The custom descriptor now uses Jakarta Servlet 6.1 and includes GeoServer's
+   RemoteIpFilter immediately after character encoding and before security.
+   This lets GeoServer consistently determine the client address behind a
+   trusted proxy. Default trust is loopback; configure GEOSERVER_TRUSTED_PROXIES
+   for the actual deployment proxy addresses if necessary. Do not use a blanket
+   allow-all range. This IP filter is separate from WebGate authentication.
+   Existing Tomcat CORS behavior is retained.
+
+6. Old GX startup blocker
+   data/security/filter/gx/config.xml described an OAuth plugin no longer in
+   the WAR. GeoServer scans filter definitions even when their chain is unused,
+   so that stale definition could prevent startup with CannotResolveClassException.
+   The importer removes that checked-in file after verifying no chain uses gx.
+   Its old credential values are not included in this transfer bundle.
+
+7. Tests
+   Existing WebGate tests sent an old OAM cookie, whereas production code reads
+   oam_remote_user. Tests now supply that header and assert the authenticated
+   username/role. They also check that a cookie alone and a blank header cannot
+   authenticate. A no-op mock chain replaces an unmapped DispatcherServlet.
+   The production authentication logic was not relaxed to make tests pass.
+
+8. CI and validation
+   Build paths and scanner defaults use 3.0.2. WebGate tests are enabled in the
+   root build, and CI retains both the base and final WAR. The new test-war.ps1
+   validates the package and starts a disposable local Tomcat with no application
+   database. Existing release-specific CI additions are preserved by the transfer.
+
+LOCAL EVIDENCE ALREADY OBTAINED
+  Windows 11, JDK 21.0.9, Maven 3.9.12, Tomcat 11.0.26.
+  All 44 upstream modules built successfully (upstream test execution skipped).
+  Six WebGate tests passed; 19 Remote IP filter tests passed.
+  Both packaging scripts succeeded; their 400 packaged file entries matched.
+  All 23 package/runtime checks passed: versions, GX absence, filter order,
+  startup, REST version, basic login, anonymous admin denial, simulated WebGate
+  auth, WMS capabilities, CORS, PNG map rendering, and WFS GeoJSON retrieval.
+  No actual database or live SSO/proxy was involved; GitLab was not run here.
+
+IF YOU NEED TO SEND BACK DIAGNOSTICS
+  The existing GetClipGithub / SendClipGithub commands still work on main.
+  Send the failing command, its exit code, and relevant error lines rather than
+  an entire data directory, settings.xml, credential file, or authentication dump.
+  You can get these notes again from HANDOFF.txt even after replacing the
+  clipboard with a question. No automatic Codex responder is configured.
+
+REMOTE CODEX PROMPTING (ADVICE ONLY; NOT IMPLEMENTED)
+  A 'Codex:' prefix is not a built-in trigger in these clipboard functions.
+  It could work with a separate listener on the personal computer: poll the
+  encrypted relay, recognize new requests with unique IDs, call codex exec in
+  read-only mode, and send its final answer back with a different reply prefix.
+  Keep request/reply IDs so responses are not reprocessed and messages are not
+  overwritten during concurrent sends. Pass prompts as stdin, never evaluated
+  PowerShell code. Keep CLI authentication local and the host awake/running.
+  This would use a dedicated CLI session; it would not automatically inject a
+  message into this existing IDE conversation. Explicit CLI session IDs can be
+  used to resume the listener's own conversation. It would see local files and
+  the text you send, not the protected machine's live files or database.
+  The installed CLI supports codex exec, stdin prompts, --sandbox read-only,
+  --output-last-message and explicit session resume. No listener, scheduled task,
+  webhook, or automatic command executor has been installed.
+  Official reference: https://learn.chatgpt.com/docs/non-interactive-mode

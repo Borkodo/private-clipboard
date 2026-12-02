@@ -1,0 +1,175 @@
+{
+  "version": "3.0.2",
+  "originalCommits": [
+    "5efe11587aa8e996114e4346b4692ec82a4ad958",
+    "13aadc18ff71cb889c170162db649e4a50942300"
+  ],
+  "variants": [
+    {
+      "name": "main",
+      "ref": "refs/heads/upgrade-main",
+      "base": "c77a3f8d9ae03584fec5523489f345f1e3519b77",
+      "commit": "af2a24753e99d8280ada9eff6e19ce56936d11e4",
+      "matches": [
+        {
+          "path": ".gitignore",
+          "blob": "406acb376a19e63e06bf1223d5fb1b3d97663421"
+        },
+        {
+          "path": ".gitlab-ci.yml",
+          "blob": "28579ba74c2a97416931789640a509d48fb8b3b4"
+        },
+        {
+          "path": "install/WEB-INF/web.xml",
+          "blob": "0bdb4e9db13394d62d05a10f326816184076a803"
+        },
+        {
+          "path": "install/create-war.bat",
+          "blob": "c249d1100b9c69cd3e1d9bf63f5894a5f5bcbd0b"
+        },
+        {
+          "path": "install/create-war.sh",
+          "blob": "fe16f8729b78009f21a27214b079421b1b3b2f1c"
+        },
+        {
+          "path": "install/patch_new_libs.sh",
+          "blob": "c2b4d4a73dd4b4d45b736ce31119c3fa2f739cce"
+        },
+        {
+          "path": "install/patch_rm_libs.sh",
+          "blob": "da9acff7d57bb534c1a79db3183dbcbc0000de2a"
+        },
+        {
+          "path": "pom.xml",
+          "blob": "f783b714d6ad4c0bb630017402226e7320f9ea80"
+        }
+      ]
+    },
+    {
+      "name": "release35",
+      "ref": "refs/heads/upgrade-release35",
+      "base": "18bdd08054a3e77a902ad0da93755a81b30f6a48",
+      "commit": "c7a278fd38ced78bb06c5f22a6016742882b5070",
+      "matches": [
+        {
+          "path": ".gitignore",
+          "blob": "406acb376a19e63e06bf1223d5fb1b3d97663421"
+        },
+        {
+          "path": ".gitlab-ci.yml",
+          "blob": "a0837b18984cbbd72c0ca33264c7b497c6efa03b"
+        },
+        {
+          "path": "install/WEB-INF/web.xml",
+          "blob": "0bdb4e9db13394d62d05a10f326816184076a803"
+        },
+        {
+          "path": "install/create-war.bat",
+          "blob": "0e9cc19b8e40315ce57a903e9a72f5a813853c32"
+        },
+        {
+          "path": "install/create-war.sh",
+          "blob": "fe16f8729b78009f21a27214b079421b1b3b2f1c"
+        },
+        {
+          "path": "install/patch_new_libs.sh",
+          "blob": "1f40738d6df2f88633526a4b5313d6f997ad078b"
+        },
+        {
+          "path": "install/patch_rm_libs.sh",
+          "blob": "0618a07d95c7c5cef0c844f91abb2a4e10242f05"
+        },
+        {
+          "path": "pom.xml",
+          "blob": "f783b714d6ad4c0bb630017402226e7320f9ea80"
+        }
+      ]
+    }
+  ],
+  "legacyModule": {
+    "geoserver-3.0.0/src/community/security/webgate/pom.xml": [
+      "27a05450f70dd4ed6d352a32a52139aead7ffe91",
+      "071527586f0b4f0337008df352ac680b441bbd73"
+    ],
+    "geoserver-3.0.0/src/community/security/webgate/src/assembly/assembly.xml": [
+      "8989ac72b4edcda847f2570f8ae476b5bd4f116d"
+    ],
+    "geoserver-3.0.0/src/community/security/webgate/src/main/java/org/geoserver/security/webgate/GeoAxisWebGateAuthenticationFilter.java": [
+      "4c010a9592a791d72d253d3b56c012486f551586"
+    ],
+    "geoserver-3.0.0/src/community/security/webgate/src/main/java/org/geoserver/security/webgate/GeoAxisWebGateAuthenticationProvider.java": [
+      "757aaa25761ec566180e5c24b9d18e2ec86fa52d"
+    ],
+    "geoserver-3.0.0/src/community/security/webgate/src/main/java/org/geoserver/security/webgate/GeoAxisWebGateFilterConfig.java": [
+      "bbfe35c9e9745af68cfaa39f4c5b694656d10f49"
+    ],
+    "geoserver-3.0.0/src/community/security/webgate/src/main/java/org/geoserver/security/webgate/WebGateFilterConfig.java": [
+      "e7033311ed65b90fc88f892d6a37ebbe9551057a"
+    ],
+    "geoserver-3.0.0/src/community/security/webgate/src/main/java/org/geoserver/security/webgate/WebGateFilterConfigException.java": [
+      "2b4b5f5b18e305688da0a0cc31c1a52d2109fa00"
+    ],
+    "geoserver-3.0.0/src/community/security/webgate/src/main/java/org/geoserver/security/webgate/WebGateFilterConfigValidator.java": [
+      "66fc5b06fde150fc45e80433ae1a7b2305a7e475"
+    ],
+    "geoserver-3.0.0/src/community/security/webgate/src/main/java/org/geoserver/web/security/webgate/GeoAxisWebGateAuthProviderPanel.java": [
+      "f828cc4045466720c8504ade9ad6435e068eb793"
+    ],
+    "geoserver-3.0.0/src/community/security/webgate/src/main/java/org/geoserver/web/security/webgate/GeoAxisWebGateAuthProviderPanelInfo.java": [
+      "880c7b6dcb11d7bb9c9ab75ed23511a127356bb1"
+    ],
+    "geoserver-3.0.0/src/community/security/webgate/src/main/java/org/geoserver/web/security/webgate/GeoServerWebGateAuthProviderPanel.html": [
+      "f9586fe2a0c5c97e63b844f9e49834faa4a6d6a5"
+    ],
+    "geoserver-3.0.0/src/community/security/webgate/src/main/resources/GeoServerApplication.properties": [
+      "bbfb3b2ba48c22a13b833092da58f1851418f410"
+    ],
+    "geoserver-3.0.0/src/community/security/webgate/src/main/resources/applicationContext.xml": [
+      "56565d715bbcdd4064fc0ac40b4153d868be380a"
+    ],
+    "geoserver-3.0.0/src/community/security/webgate/src/test/java/org/geoserver/security/webgate/AbstractWebGateTest.java": [
+      "1ca486dfa3b22ff9882eaa7b9cc75e26120ed200"
+    ],
+    "geoserver-3.0.0/src/community/security/webgate/src/test/java/org/geoserver/security/webgate/GeoAxisWebGateAuthenticationFilterTest.java": [
+      "74d5cc7fea09475873a9c955c52348455ce55933"
+    ]
+  },
+  "deletePath": "data/security/filter/gx/config.xml",
+  "allowedPaths": [
+    ".gitignore",
+    ".gitlab-ci.yml",
+    "pom.xml",
+    "install/WEB-INF/web.xml",
+    "install/create-war.bat",
+    "install/create-war.sh",
+    "install/patch_new_libs.sh",
+    "install/patch_rm_libs.sh",
+    "install/test-war.ps1",
+    "install/upgrade-3.0.2.txt",
+    "data/security/filter/gx/config.xml"
+  ],
+  "bundleSha256": "2909a3bf664114d2ffdfa0b480ff1d15afafd46d3d3c19fe94f0a69499f02114",
+  "bundleBytes": 154117117,
+  "parts": [
+    {
+      "name": "upgrade.bundle.part01",
+      "bytes": 41943040,
+      "sha256": "3c5806b80c86d15375f5722e7a2b92c71c0d5950dd77a9086b8e4f4edf8f29dc"
+    },
+    {
+      "name": "upgrade.bundle.part02",
+      "bytes": 41943040,
+      "sha256": "56bbe117555f9b0b8ff6f232d2fb7dbc637228598fe65686646bf0b2577b5f33"
+    },
+    {
+      "name": "upgrade.bundle.part03",
+      "bytes": 41943040,
+      "sha256": "6f0bbe0f677533cd35b62e6315afb2eca0f1b67597c9b36cd892ce426a1b6419"
+    },
+    {
+      "name": "upgrade.bundle.part04",
+      "bytes": 28287997,
+      "sha256": "43ab6d693e0c363a54598da5aa54fd1cf19a2178cc7ff825ae9c06421f9b0577"
+    }
+  ]
+}

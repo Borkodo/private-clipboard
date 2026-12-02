@@ -1,0 +1,52 @@
+TRANSFER VALIDATION -- 2026-12-02
+
+Bundle: 154,117,117 bytes, split into four chunks of at most 40 MiB.
+manifest.json contains the individual and complete SHA-256 checksums.
+Bundle history consists of four synthetic commits: two minimal configuration
+baselines and two alternative upgrade commits. It has no original-history
+prerequisites. The importer chooses the closest baseline and makes ONE commit
+on the selected protected branch, whose default name is geoserver-oauth.
+
+Export audit
+  19,624 unique paths, limited to upstream 3.0.2 source, the custom WebGate
+  module, selected build/CI/packaging files, and the upgrade test/instructions.
+  No original repository history, organization data directory, settings.xml,
+  organization certificate files, .project, or generated WARs are included.
+  The old GX credential-bearing file is not in the bundle; its removal is
+  performed against the protected checkout after safety checks.
+  Upstream GeoServer test/example fixtures remain part of the public source.
+
+Importer rehearsals
+  PASS: original main baseline -> one upgrade commit; final tracked tree
+        exactly matches the original tested integration commit 13aadc18f.
+  PASS: cached release_3.5 baseline -> one upgrade commit; preserves its
+        SAST include, JAVA21_IMAGE, RELEASE_BRANCH, dependency-copy step and
+        dependency artifact. Removes the redundant PostgreSQL replacement hooks.
+  PASS: restored release snapshot with a fresh, unrelated one-commit history
+        -> one upgrade commit, two commits total in the target branch ancestry.
+        Windows line-ending differences are normalized during the merge.
+  PASS: resume an interrupted import before commit.
+  PASS: recognize an already completed commit after an interrupted final cleanup.
+  PASS: deliberate conflicting backup CI change stops for conflict review.
+  PASS: abort that conflict restores the original commit and a clean checkout.
+
+Artifact check after release-baseline import
+  Packaged the release variant with create-war.sh using the already-tested
+  3.0.2 base WAR and WebGate JAR. Package-only validation passed, including
+  PostgreSQL 42.7.14 and Log4j 2.26.1, with no stale GX filter.
+  All 400 packaged file entries have identical contents to the WAR that passed
+  the original 23 startup/service/package checks. Rebuild from source in the
+  protected environment as instructed; no WAR is supplied in this transfer.
+
+Original upgrade evidence
+  Full 44-module upstream build passed (test execution skipped there).
+  Six WebGate tests and 19 RemoteIpFilter tests passed.
+  Both Windows and Bash packaging succeeded.
+  All 23 package/runtime assertions passed on local Tomcat 11 / JDK 21 with
+  one local shapefile datastore and no application database connections.
+
+Limits
+  This does not verify the protected GitLab runner, registry image, mirrors,
+  CI variables, actual backup state, database, deployed data directory, live
+  SSO/proxy, or application integration. Those remain the on-site checks.
+  No protected GitLab server was contacted. No remote Codex listener exists.

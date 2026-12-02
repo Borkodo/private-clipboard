@@ -1,0 +1,101 @@
+RECOVERY AND CONFLICTS
+======================
+Run these commands from the protected target repository, on geoserver-oauth.
+The importer stores its checkpoint inside Git, not in tracked project files.
+The recovery branch preserves the original commit. It never pushes anything.
+
+After an interruption:
+  git status
+  git log -1 --oneline
+  git branch --list 'backup/geoserver-3.0.2-*'
+
+If import did not finish, use:
+  & "$env:USERPROFILE\geoserver-upgrade-transfer\Apply-Upgrade.ps1" -TargetRepo (Get-Location).Path -Continue
+
+If the commit finished just before the interruption, -Continue recognizes its
+transfer marker and clears the saved checkpoint. If it says no unfinished
+import exists, inspect git log and pom.xml: the import may already be complete.
+
+If -Continue reports that the POM is still 3.0.0 or upgrade files are missing,
+the interruption may have happened before files were applied. Use -Abort and
+then -Apply again. If Git reports an index lock, first ensure no Git command is
+still running; do not delete a lock out from under an active process.
+
+To undo an UNFINISHED import:
+  & "$env:USERPROFILE\geoserver-upgrade-transfer\Apply-Upgrade.ps1" -TargetRepo (Get-Location).Path -Abort
+
+Abort uses git reset --merge to the recorded starting commit. It does not clean
+untracked files, force-reset a branch that moved, or delete the recovery branch.
+If it refuses because you edited other files, save those edits before proceeding.
+
+If an already-completed upgrade commit must be undone, first confirm it is the
+upgrade with git show --stat HEAD. Use the project's normal revert workflow;
+git revert HEAD creates a new undo commit. Do not hard-reset published history.
+
+MERGE CONFLICTS
+  git diff --name-only --diff-filter=U
+
+Edit each listed file, remove the <<<<<<< / ======= / >>>>>>> conflict markers,
+then git add that specific file. After all conflicts are resolved, rerun
+Apply-Upgrade.ps1 with -Continue. It checks the result and makes the single
+upgrade commit. Do not use git cherry-pick --continue separately: the helper
+also needs to remove the obsolete GX config and run its final checks.
+
+For .gitlab-ci.yml, preserve the BACKUP'S scanner includes, JAVA21_IMAGE,
+RELEASE_BRANCH, runner/environment configuration, dependency-copy step, and
+webgate-dependencies artifact. Apply the new GeoServer path, scanner defaults,
+root WebGate tests (remove -DskipTests from the root clean install command),
+and base WAR artifact. The upstream source build still skips test execution.
+Do not replace the entire CI file with the old main version.
+
+For create-war.bat / create-war.sh, the incoming file is a deliberate replacement
+with version 3.0.2 and error/path handling. Preserve any genuinely additional
+backup customization. Do not restore obsolete Log4j or PostgreSQL replacements.
+
+For patch_new_libs.sh / patch_rm_libs.sh, remove the active PostgreSQL 42.7.13
+replacement operations; 42.7.14 is already supplied. Preserve unrelated fixes,
+but check whether 3.0.2 already supplies their required version too.
+
+For root pom.xml, retain unrelated backup settings and set geoserverVersion to
+3.0.2. For web.xml retain Servlet 6.1, Remote IP Resolution immediately after
+character encoding, and the existing CORS settings.
+
+PREFLIGHT STOPS BEFORE ANY WORKING-FILE CHANGES
+  Wrong branch: use git branch --all and select the actual backup branch. The
+  expected name is geoserver-oauth. If that was the project name instead, pass
+  the verified actual name with -ExpectedBranch in EVERY helper invocation.
+
+  Dirty checkout: save or explicitly stash your work; do not delete it.
+  Missing Git identity: set this repository's user.name and user.email to your
+  own approved identity, then rerun preflight.
+
+  Unexpected WebGate file/hash: the backup contains a customization not seen
+  here. Do not bypass this and silently drop it. Compare that 3.0.0 module with
+  the incoming 3.0.2 module and carry the customization forward deliberately.
+  The known main and release PostgreSQL 42.7.13 POM variants are both accepted.
+
+  Active gx chain / unexpected gx config: resolve the legacy authentication
+  migration with the owner before removing a filter still used by this backup.
+  The importer will not disable active authentication to force startup.
+
+  Corrupt/missing bundle chunks: rerun git pull --ff-only in the transfer clone
+  or create a fresh transfer clone. All four parts and manifest.json are needed.
+
+  PowerShell policy blocks a script: inspect its contents, use Unblock-File if
+  Windows marked this specific downloaded file, and follow the environment's
+  approved execution policy. Do not globally disable policy to run it.
+
+  Missing build inputs when packaging: first build geoserver-3.0.2/src, then
+  run mvn clean install at the root. Both must succeed before create-war runs.
+
+  CannotResolveClassException / geoaxisOauth2Authentication at runtime:
+  check the actual external GEOSERVER_DATA_DIR. A WAR update does not remove
+  its old gx definition. Archive that unused filter outside security/filter.
+
+  Tomcat 404: inspect the dedicated smoke-test logs for the underlying startup
+  error. Confirm Tomcat 11 and JDK 21, the actual WAR path, and the data directory.
+  Do not diagnose 404 solely as a bad URL or disable authentication to fix it.
+
+  Import succeeded but GitLab failed: local import success does not validate
+  protected runners, mirrors, scanner setup, or deployment variables. Follow
+  HANDOFF.txt and examine the failing job's first substantive error.
