@@ -1,4 +1,16 @@
 #requires -Version 5.1
+[CmdletBinding()]
+param([Parameter(DontShow)][switch]$IsolatedProcess)
+
+# Tests replace module configuration and input functions. Keep those changes in a
+# child process even when this script fails or is run from an interactive window.
+if (-not $IsolatedProcess) {
+    Write-Host 'Running local tests in a separate PowerShell process. These do not test the live github/Codex connection.'
+    & "$env:WINDIR\System32\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -File $PSCommandPath -IsolatedProcess
+    if ($LASTEXITCODE -ne 0) { throw "Local relay tests failed (exit code $LASTEXITCODE). Your current AskCode/GetCode session has not been changed." }
+    return
+}
+
 $ErrorActionPreference = 'Stop'
 Import-Module (Join-Path $PSScriptRoot 'GithubCode.psm1') -Force
 $module = Get-Module GithubCode

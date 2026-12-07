@@ -64,9 +64,12 @@ The `codex-relay` branch holds separate encrypted `request.txt`, `response.txt`,
 Local configuration, session state, caches, and plaintext diagnostic logs stay outside the repo in `%USERPROFILE%\.github-code`. The password stays in the existing local clipboard password file. `config.json` records the remote, workspace, executable, and time limits; it contains no password.
 
 - **No recent heartbeat:** check the host is awake, then run `Get-CodeWorker` / `Start-CodeWorker` there. A long network outage can also make the heartbeat stale.
+- **No heartbeat after running an older `Test-GithubCode.ps1`:** that version could leave your PowerShell session pointed at a temporary test repository. In your clipboard clone on `main`, run `git pull --ff-only origin main`, then `.\Setup-Code.ps1` in the same window. This restores the real configuration and keyboard/clipboard functions without reopening PowerShell. Resend your question; a question sent into the temporary repository never reaches the host. Updated test scripts run in a separate process to prevent this.
 - **Codex error:** on the host, run `codex login status` and inspect `.github-code\worker-errors.log`, `worker-stderr.log`, or `runs\<request-id>\stderr.log`. Send a new question after fixing it; use `-New` if its saved conversation is the problem.
 - **Interrupted request:** restarting the worker reports an error instead of silently executing the question twice. Resend it after `GetCode` reports that error.
-- **Timeout:** each question has a 30-minute execution limit. Ask a smaller question if it reaches that limit.
+- **Timeout:** each question has a 30-minute execution limit. Ask a smaller question if it reaches that limit. A `GetCode -Wait` message saying to check again only ends the client wait; it does not cancel the request. `Test worker timed out` is a failure of the local synthetic test, not a timeout from the live Codex service.
 - **Git or password error:** use the existing clipboard setup to verify this computer's github connection and shared password. Keep credentials out of remote URLs and messages.
 
 For the GeoServer upgrade, ask the worker to consult `install/upgrade-3.0.2.txt`. Include protected-environment build output or error logs explicitly when they are needed for diagnosis; the host cannot query that environment.
+
+`Test-GithubCode.ps1` is a developer test suite: it uses temporary local Git repositories and a fake Codex executable, including intentional error/timeout cases. It is not needed for setup and does not verify the connection between computers. To check that connection, send a short question with `AskCode`, then retrieve its answer with `GetCode`.

@@ -1,4 +1,16 @@
 #requires -Version 5.1
+[CmdletBinding()]
+param([Parameter(DontShow)][switch]$IsolatedProcess)
+
+# Test repositories, passwords, and mocked clipboard functions must not replace
+# the caller's live clipboard configuration, including after a failed test.
+if (-not $IsolatedProcess) {
+    Write-Host 'Running local clipboard tests in a separate PowerShell process.'
+    & "$env:WINDIR\System32\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -File $PSCommandPath -IsolatedProcess
+    if ($LASTEXITCODE -ne 0) { throw "Local clipboard tests failed (exit code $LASTEXITCODE). Your current clipboard session has not been changed." }
+    return
+}
+
 $ErrorActionPreference = 'Stop'
 Import-Module (Join-Path $PSScriptRoot 'GitHubClipboard.psm1') -Force
 
