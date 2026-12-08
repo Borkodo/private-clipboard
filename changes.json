@@ -1,0 +1,19 @@
+{
+    "projects":  [
+                     {
+                         "repository":  "code-relay-write-check-f02162e0",
+                         "baseBranch":  "relay-smoke",
+                         "baseCommit":  "b0f93d9030a3ed7f040f8fece35be36627bb56e0",
+                         "patch":  "change-001.patch",
+                         "parts":  [
+                                       {
+                                           "file":  "change-001.patch",
+                                           "sha256":  "674BE3896CFF9C988375D80B724A8E99753E8A1212AD95E70AA828F4B79179A1"
+                                       }
+                                   ],
+                         "stat":  "message.txt | 2 +-\n 1 file changed, 1 insertion(+), 1 deletion(-)"
+                     }
+                 ],
+    "version":  1,
+    "requestId":  "97b9e77cc2394c8995d73acb09b21792"
+}
