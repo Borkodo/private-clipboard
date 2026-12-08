@@ -1,0 +1,7 @@
+diff --git a/message.txt b/message.txt
+index 90be1f3056c4f471f977a28497b8d4b392c55a02..02bd5a7af652bb537cbbd4e52f75a2616654588f 100644
+--- a/message.txt
++++ b/message.txt
+@@ -1 +1 @@
+-before
++write mode works

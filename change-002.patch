@@ -1,0 +1,28 @@
+diff --git a/CodeTransfers.ps1 b/CodeTransfers.ps1
+index e8e681dad37402f2d1e2d8a4257eacf87a2f938f..5396abf32acafd353a7c2f6fe3cd0372207f43a7 100644
+--- a/CodeTransfers.ps1
++++ b/CodeTransfers.ps1
+@@ -34,7 +34,9 @@ function New-CodeTreeSnapshot([string]$Repository, [string]$Run) {
+     $index = Join-Path $Run ('snapshot-index-' + [guid]::NewGuid().ToString('N'))
+     $environment = @{ GIT_INDEX_FILE = $index }
+     try {
+-        $null = Invoke-CodeGit $Repository @('read-tree', 'HEAD') -Environment $environment
++        $sourceIndex = (Invoke-CodeGit $Repository @('rev-parse','--path-format=absolute','--git-path','index')).Text
++        if (Test-Path -LiteralPath $sourceIndex) { Copy-Item -LiteralPath $sourceIndex -Destination $index }
++        else { $null = Invoke-CodeGit $Repository @('read-tree', 'HEAD') -Environment $environment }
+         $null = Invoke-CodeGit $Repository @('add', '-A', '--', '.') -Environment $environment
+         return (Invoke-CodeGit $Repository @('write-tree') -Environment $environment).Text
+     } finally {
+diff --git a/GithubCode.psm1 b/GithubCode.psm1
+index d0e30083cf3ec43ab57e9455c8ba91fd2223d41f..0d7e427439e54caefb432ef13598fcd003a0af87 100644
+--- a/GithubCode.psm1
++++ b/GithubCode.psm1
+@@ -413,7 +413,7 @@ function Invoke-CodeWorker {
+                             if (-not $latest.Request -or $latest.Request.id -ne $request.id) { throw 'Request changed before the worker could claim it.' }
+                         }
+                         try { $job = Start-CodeModel $config $state $request $reportProgress } catch {
+-                            $state.pending = @{ v = 1; kind = 'response'; id = $request.id; status = 'error'; text = 'The host could not start Codex. Check its worker log and Codex installation.'; finished = [DateTime]::UtcNow.ToString('o') }
++                            $state.pending = @{ v = 1; kind = 'response'; id = $request.id; status = 'error'; text = 'The host could not prepare the workspace or start Codex. Check its worker log and Codex installation.'; finished = [DateTime]::UtcNow.ToString('o') }
+                             $state.active = $null; Write-CodeJson $statePath $state
+                             throw
+                         }

@@ -1,0 +1,32 @@
+{
+    "projects":  [
+                     {
+                         "repository":  "code-relay-write-check-f02162e0",
+                         "baseBranch":  "relay-smoke",
+                         "baseCommit":  "b0f93d9030a3ed7f040f8fece35be36627bb56e0",
+                         "patch":  "change-001.patch",
+                         "parts":  [
+                                       {
+                                           "file":  "change-001.patch",
+                                           "sha256":  "8CE2F471D6212849D5EE466E269C1B472C8074EDADD7C33C894488197B1224C7"
+                                       }
+                                   ],
+                         "stat":  "message.txt | 2 +-\n 1 file changed, 1 insertion(+), 1 deletion(-)"
+                     },
+                     {
+                         "repository":  "github-clipboard",
+                         "baseBranch":  "main",
+                         "baseCommit":  "ddb1d6fb1b16f7a9521129ff18169fa3e91963a7",
+                         "patch":  "change-002.patch",
+                         "parts":  [
+                                       {
+                                           "file":  "change-002.patch",
+                                           "sha256":  "5C91D0EC62FB07A39F86C06D84D702DA5665086F684AEBB0C800F3AE58B302B5"
+                                       }
+                                   ],
+                         "stat":  "CodeTransfers.ps1 | 4 +++-\n GithubCode.psm1   | 2 +-\n 2 files changed, 4 insertions(+), 2 deletions(-)"
+                     }
+                 ],
+    "version":  1,
+    "requestId":  "2043951931e541aba4a59de8a950614f"
+}
