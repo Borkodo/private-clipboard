@@ -1,0 +1,35 @@
+{
+    "projects":  [
+                     {
+                         "repository":  "github-clipboard",
+                         "baseBranch":  "main",
+                         "baseCommit":  "a0a7a042c03e3b455a0b79bc925ae1132919d801",
+                         "patch":  "change-001.patch",
+                         "parts":  [
+                                       {
+                                           "file":  "change-001.patch.part001",
+                                           "sha256":  "DABB4BF95AC843B55F2E95276BDFCFF6A692E45C185ACAF458C2ED75FEA49266"
+                                       },
+                                       {
+                                           "file":  "change-001.patch.part002",
+                                           "sha256":  "4200604C5779D1A056C5BD642D63438F1BC4A7FFECE605477B5E0AAF66C37E58"
+                                       },
+                                       {
+                                           "file":  "change-001.patch.part003",
+                                           "sha256":  "ADD5C422E24E97BB2ABEDC642CB876CC8042AE9D3E2964CAE2E7A97974F639F9"
+                                       },
+                                       {
+                                           "file":  "change-001.patch.part004",
+                                           "sha256":  "A546EE822EB034C72D584C2FC50BB6BE57CBAD864F66AC1721E46140D15ABE63"
+                                       },
+                                       {
+                                           "file":  "change-001.patch.part005",
+                                           "sha256":  "1851609017511CC1CEB5ED2212CF1B646C14300BA79246BCA5BE101A15569A6E"
+                                       }
+                                   ],
+                         "stat":  "geoserver-3.0.2-transfer.txt    |  30 ++++++++++++++++++++++++++++++\n geoserver-3.0.2-war.zip.part001 | Bin 0 -\u003e 47185920 bytes\n geoserver-3.0.2-war.zip.part002 | Bin 0 -\u003e 47185920 bytes\n geoserver-3.0.2-war.zip.part003 | Bin 0 -\u003e 45069050 bytes\n 4 files changed, 30 insertions(+)"
+                     }
+                 ],
+    "version":  1,
+    "requestId":  "06ef58167587428099a3a53b10e0e4df"
+}
