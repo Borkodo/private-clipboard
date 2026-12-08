@@ -65,6 +65,7 @@ public class FakeCodex {
     if (prompt.Contains("SIMULATE_FAILURE")) { Console.Error.WriteLine("Synthetic failure"); return 7; }
     if (prompt.Contains("SIMULATE_TIMEOUT")) Thread.Sleep(6000);
     else if (prompt.Contains("SIMULATE_SLOW")) Thread.Sleep(3000);
+    if (prompt.Contains("SIMULATE_WRITE")) File.WriteAllText(Path.Combine(Environment.CurrentDirectory, "generated.txt"), "Write mode verified", new UTF8Encoding(false));
     string question = prompt.Substring(prompt.IndexOf("The user's question follows:") + "The user's question follows:".Length).TrimStart('\r','\n');
     File.WriteAllText(output, "fake-answer:" + question, new UTF8Encoding(false));
     Console.WriteLine("{\"type\":\"turn.completed\"}");
@@ -85,13 +86,14 @@ function WorkerJob {
 }
 function FinishJob($Job) {
     try {
-        if (-not $Job.Process.WaitForExit(45000)) { & $module { param($p) Stop-CodeProcess $p } $Job.Process; throw 'Test worker timed out.' }
+        if (-not $Job.Process.WaitForExit(120000)) { & $module { param($p) Stop-CodeProcess $p } $Job.Process; throw 'Test worker timed out.' }
         if ($Job.Process.ExitCode -ne 0) { throw "Worker failed: $($Job.Err.Result) $($Job.Out.Result)" }
     } finally { $Job.Process.Dispose() }
 }
 function RunWorker { $job=WorkerJob; FinishJob $job }
 function Invocations { if (Test-Path "$workerState\fake-invocations.txt") { return @(Get-Content "$workerState\fake-invocations.txt").Count }; return 0 }
 Check ((GetCode) -like 'No question*') 'Empty relay is clear'
+Reject { AskCode -Write 'Not supported by old host yet' } 'updated host worker' 'Write mode requires a capable worker'
 $question = 'SIMULATE_SLOW literal $() "quotes" \slashes ' + [char]0x96EA + "`r`nsecond line"
 AskCode $question
 $request = (Snapshot).Request
@@ -187,4 +189,16 @@ Check ((GetCode) -ceq 'fake-answer:Question after delivered reply') 'New request
 Write-Host 'PASS: rejected non-fast-forward push retries without losing concurrent record'
 RunWorker
 Check ((GetCode) -ceq 'fake-answer:race request') 'Request remains executable after push race'
+AskCode -Write -New 'SIMULATE_WRITE'
+Check ((Snapshot).Request.write -eq $true) 'Write authorization is explicit in request envelope'
+RunWorker
+Check ((GetCode) -like '*Published changes: codex/changes-*') 'Write request edits and publishes a transfer branch'
+Check ([IO.File]::ReadAllText((Join-Path $bootstrap 'generated.txt')) -eq 'Write mode verified') 'Write request changes project file'
+$lastInvocation = Get-Content "$workerState\fake-invocations.txt" | Select-Object -Last 1
+Check ($lastInvocation.Contains('--sandbox|workspace-write') -and $lastInvocation.Contains('--skip-git-repo-check')) 'Write mode uses workspace-write and supports a non-Git workspace root'
+AskCode 'Read-only follow-up'
+RunWorker
+$lastInvocation = Get-Content "$workerState\fake-invocations.txt" | Select-Object -Last 1
+Check ($lastInvocation.Contains('--sandbox|read-only')) 'Follow-up without -Write returns to read-only'
+Reject { & $module { Test-CodeWriteRequest ([pscustomobject]@{write='true'}) } } 'Invalid request write' 'String write flags cannot grant write mode'
 Write-Host "All Code relay tests passed. Synthetic data retained at $testRoot"

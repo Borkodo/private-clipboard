@@ -6,6 +6,7 @@ $script:ClipKey = $null
 $script:ClipMarker = 'CODE1:'
 $script:ClipMaxBytes = 1MB
 . (Join-Path $PSScriptRoot 'RelayCrypto.ps1')
+. (Join-Path $PSScriptRoot 'CodeTransfers.ps1')
 
 function Quote-CodeArgument([string]$Value) {
     '"' + [regex]::Replace([regex]::Replace($Value, '(\\*)"', '$1$1\"'), '(\\+)$', '$1$1') + '"'
@@ -62,6 +63,7 @@ function Write-CodeJson([string]$Path, $Value) {
 function Get-CodeConfig {
     if (-not (Test-Path -LiteralPath $script:CodeConfigPath)) { throw 'Run .\Setup-Code.ps1 once in your clipboard clone.' }
     $config = Get-Content -LiteralPath $script:CodeConfigPath -Raw | ConvertFrom-Json
+    if (-not $config.PSObject.Properties['relayRepository']) { $config | Add-Member NoteProperty relayRepository $PSScriptRoot }
     if ($config.branch -ne 'codex-relay') { throw 'The Code relay must use its separate codex-relay branch.' }
     $script:ClipPasswordFile = $config.passwordFile
     Read-ClipPasswordFile
@@ -132,7 +134,8 @@ function AskCode {
         [Parameter(Position = 0, ParameterSetName = 'Text')][string]$Text,
         [Parameter(Mandatory, ParameterSetName = 'Clipboard')][switch]$Clipboard,
         [Parameter(Mandatory, ParameterSetName = 'File')][string]$File,
-        [switch]$New
+        [switch]$New,
+        [switch]$Write
     )
     if ($Clipboard) { $Text = Get-Clipboard -Raw }
     elseif ($PSCmdlet.ParameterSetName -eq 'File') { $Text = [IO.File]::ReadAllText((Resolve-Path -LiteralPath $File).Path) }
@@ -141,12 +144,14 @@ function AskCode {
     if ([Text.Encoding]::UTF8.GetByteCount($Text) -gt 64KB) { throw 'Question exceeds 64 KiB. Send a smaller excerpt.' }
     $config = Get-CodeConfig
     $repository = Get-CodeRepository $config 'client'
-    $request = @{ v = 1; kind = 'request'; id = [guid]::NewGuid().ToString('N'); text = $Text; new = [bool]$New; created = [DateTime]::UtcNow.ToString('o') }
+    $request = @{ v = 1; kind = 'request'; id = [guid]::NewGuid().ToString('N'); text = $Text; new = [bool]$New; write = [bool]$Write; created = [DateTime]::UtcNow.ToString('o') }
     Publish-CodeRecords $repository $config @{ 'request.txt' = $request } {
         param($snapshot)
         if (-not (Test-CodeFinished $snapshot)) { throw 'A question is already queued or running. Use GetCode before sending another.' }
+        if ($Write -and (-not $snapshot.Worker -or -not $snapshot.Worker.PSObject.Properties['capabilities'] -or 'write-v1' -notin $snapshot.Worker.capabilities)) { throw 'Start the updated host worker before sending AskCode -Write.' }
     }
-    Write-Host "Question sent ($($request.id.Substring(0,8))). Run GetCode to check the answer."
+    $mode = if ($Write) { 'Write task' } else { 'Question' }
+    Write-Host "$mode sent ($($request.id.Substring(0,8))). Run GetCode to check the answer."
 }
 function GetCode {
     [CmdletBinding()]
@@ -187,7 +192,7 @@ function Install-GithubCode {
     $password = [IO.Path]::GetFullPath($PasswordFile)
     if (-not (Test-Path -LiteralPath $password)) { throw 'Set up the existing shared clipboard password file first.' }
     $path = Join-Path $state 'config.json'
-    $config = @{ origin = $origin; branch = 'codex-relay'; stateDirectory = $state; passwordFile = $password; workspace = ''; codexPath = ''; pollSeconds = 10; timeoutSeconds = 1800 }
+    $config = @{ origin = $origin; branch = 'codex-relay'; relayRepository = $root; stateDirectory = $state; passwordFile = $password; workspace = ''; codexPath = ''; pollSeconds = 10; timeoutSeconds = 1800 }
     if (Test-Path -LiteralPath $path) {
         $existing = Get-Content -LiteralPath $path -Raw | ConvertFrom-Json
         $config.workspace = $existing.workspace; $config.codexPath = $existing.codexPath
@@ -247,36 +252,60 @@ function Stop-CodeWorker {
 }
 
 function New-CodeHeartbeat($State, [string]$Status) {
-    @{ v = 1; kind = 'worker'; workerId = $State.workerId; seen = [DateTime]::UtcNow.ToString('o'); status = $Status }
+    @{ v = 1; kind = 'worker'; workerId = $State.workerId; seen = [DateTime]::UtcNow.ToString('o'); status = $Status; capabilities = @('write-v1') }
 }
-function Start-CodeModel($Config, $State, $Request) {
+function Start-CodeModel($Config, $State, $Request, [scriptblock]$Progress) {
     $run = Join-Path $Config.stateDirectory ('runs\' + $Request.id)
     $null = [IO.Directory]::CreateDirectory($run)
     $answer = Join-Path $run 'answer.txt'
-    $args = @('exec', '--ignore-user-config', '--sandbox', 'read-only', '-c', 'approval_policy="never"', '-c', 'windows.sandbox="elevated"', '--json', '--color', 'never', '-C', $Config.workspace)
+    $write = Test-CodeWriteRequest $Request
+    $sandbox = if ($write) { 'workspace-write' } else { 'read-only' }
+    $args = @('exec', '--ignore-user-config', '--sandbox', $sandbox, '-c', 'approval_policy="never"', '-c', 'windows.sandbox="elevated"', '--json', '--color', 'never', '--skip-git-repo-check', '-C', $Config.workspace)
+    if ($write) {
+        $null = New-CodeWriteContext $Config $run $Progress
+        if (-not (Test-CodePathWithin $Config.relayRepository $Config.workspace)) { $args += @('--add-dir', $Config.relayRepository) }
+    }
     if ($State.sessionId -and -not $Request.new) { $args += @('resume', $State.sessionId) }
     $args += @('-o', $answer, '-')
-    $prompt = @'
-You are answering a question sent by the user through a private encrypted text relay.
-Use this dedicated conversation for follow-ups. Work read-only: explain, inspect code,
-and suggest commands or patches, but do not modify files or deploy anything. Do not
-contact protected organizational GitLab servers or application databases. The protected
-computer's live files are not available; rely on supplied logs and the local checkout.
+    $modeInstructions = if ($write) { @'
+This request explicitly enables WRITE mode. Edit files needed for the task inside
+the configured workspace and relay repository. Inspect existing edits first and preserve
+them. Run relevant tests using project-local caches/output when needed. Do not change
+Git branches, commit, push, or edit Git metadata: the host will automatically publish
+patches for this request on a new codex/changes-* branch in the clipboard remote.
+Only changes inside existing Git projects are packaged; ignored files and loose files
+outside Git projects are not included. Do not create extra worktrees or nested repos.
+Avoid editing these same files from another session until this request finishes.
+Report the files changed, test results, and anything still unresolved. Do not claim a
+branch was published: the host will append the actual publication result.
+'@ } else { @'
+This request is READ-ONLY, including when earlier requests allowed writing. Explain,
+inspect code, and suggest commands or patches; do not modify files or publish changes.
+'@ }
+    $prompt = @"
+You are answering a request sent by the user through an encrypted text relay.
+The workspace is $($Config.workspace). It may contain multiple separate Git projects.
+The relay repository is $($Config.relayRepository). Use this conversation for follow-ups.
+$modeInstructions
+Do not deploy, contact protected organizational GitLab servers, or application databases.
+The protected computer's live files are not available; rely on supplied logs and local files.
 Do not open password files, credential stores, SSH private keys, or unrelated personal
-files. For GeoServer upgrade context, install/upgrade-3.0.2.txt is available locally.
+files. GeoServer upgrade notes are in upgrade-geoserver-3.0.2/install/upgrade-3.0.2.txt
+when the workspace is SMAPS. Check each project's current branch before reasoning about it.
 Answer directly and include useful next steps. The user's question follows:
 
-'@ + $Request.text
+"@ + $Request.text
     $job = New-CodeProcess $Config.codexPath $args $Config.workspace
     $job | Add-Member NoteProperty Run $run
     $job | Add-Member NoteProperty Answer $answer
     $job | Add-Member NoteProperty Started ([DateTime]::UtcNow)
+    $job | Add-Member NoteProperty Write $write
     $bytes = [Text.Encoding]::UTF8.GetBytes($prompt)
     $job.Process.StandardInput.BaseStream.Write($bytes, 0, $bytes.Length)
     $job.Process.StandardInput.Close()
     return $job
 }
-function Complete-CodeModel($Job, $RequestId) {
+function Complete-CodeModel($Job, $RequestId, $Config, [scriptblock]$Progress) {
     $stdout = $Job.Out.Result; $stderr = $Job.Err.Result
     [IO.File]::WriteAllText((Join-Path $Job.Run 'events.jsonl'), $stdout, [Text.UTF8Encoding]::new($false))
     [IO.File]::WriteAllText((Join-Path $Job.Run 'stderr.log'), $stderr, [Text.UTF8Encoding]::new($false))
@@ -289,6 +318,14 @@ function Complete-CodeModel($Job, $RequestId) {
     elseif (-not (Test-Path -LiteralPath $Job.Answer)) { $status = 'error'; $text = 'Codex did not produce a final answer. Try the question again.' }
     else { $text = [IO.File]::ReadAllText($Job.Answer); if ([string]::IsNullOrWhiteSpace($text)) { $status = 'error'; $text = 'Codex returned an empty answer.' } }
     if ($text.Length -gt 150000) { $text = $text.Substring(0,150000) + "`n[Answer truncated by relay; ask for a shorter section.]" }
+    if ($Job.Write) {
+        try { $text += "`n`n" + (Publish-CodeChanges $Config $Job.Run $RequestId $Progress) }
+        catch {
+            $status = 'error'
+            [IO.File]::AppendAllText((Join-Path $Job.Run 'publication-error.log'), ([DateTime]::UtcNow.ToString('o') + ' ' + $_.Exception.Message + "`n"))
+            $text += "`n`nThe local edits were preserved, but publishing the transfer branch failed: $($_.Exception.Message) Run Publish-CodeResult -RequestId $RequestId on the host to retry publication without rerunning Codex."
+        }
+    }
     [pscustomobject]@{ Session = $session; Response = @{ v = 1; kind = 'response'; id = $RequestId; status = $status; text = $text; finished = [DateTime]::UtcNow.ToString('o') } }
 }
 function Invoke-CodeWorker {
@@ -304,6 +341,13 @@ function Invoke-CodeWorker {
         [pscustomobject]@{ workerId = [guid]::NewGuid().ToString('N'); sessionId = ''; lastHandled = ''; active = $null; pending = $null }
     }
     $job = $null; $repository = $null; $lastBeat = [DateTime]::MinValue; $handled = $false
+    $progressClock = [ref]$lastBeat
+    $reportProgress = {
+        if (([DateTime]::UtcNow - $progressClock.Value).TotalSeconds -ge 45) {
+            Publish-CodeRecords $repository $config @{ 'worker.txt' = (New-CodeHeartbeat $state 'working') } $null
+            $progressClock.Value = [DateTime]::UtcNow
+        }
+    }
     try {
         if ($state.active) {
             if ($state.active.pid) {
@@ -332,7 +376,7 @@ function Invoke-CodeWorker {
                     Write-CodeJson $statePath $state
                 }
                 if ($job -and $job.Process.HasExited) {
-                    $done = Complete-CodeModel $job $state.active.id
+                    $done = Complete-CodeModel $job $state.active.id $config $reportProgress
                     if ($done.Session -and $done.Response.status -eq 'done') { $state.sessionId = $done.Session }
                     $state.pending = $done.Response
                     $job.Process.Dispose(); $job = $null; $state.active = $null
@@ -360,6 +404,7 @@ function Invoke-CodeWorker {
                     else {
                         $request = $snapshot.Request
                         if ($request.id -notmatch '^[a-f0-9]{32}$' -or $request.text -isnot [string] -or [Text.Encoding]::UTF8.GetByteCount($request.text) -gt 64KB -or $request.new -isnot [bool]) { throw 'Invalid request envelope.' }
+                        $null = Test-CodeWriteRequest $request
                         $state.lastHandled = $request.id
                         $state.active = [pscustomobject]@{ id = $request.id; pid = 0; startTicks = '' }
                         Write-CodeJson $statePath $state
@@ -367,8 +412,8 @@ function Invoke-CodeWorker {
                             param($latest)
                             if (-not $latest.Request -or $latest.Request.id -ne $request.id) { throw 'Request changed before the worker could claim it.' }
                         }
-                        try { $job = Start-CodeModel $config $state $request } catch {
-                            $state.pending = @{ v = 1; kind = 'response'; id = $request.id; status = 'error'; text = 'The host could not start Codex. Check its worker log and Codex installation.'; finished = [DateTime]::UtcNow.ToString('o') }
+                        try { $job = Start-CodeModel $config $state $request $reportProgress } catch {
+                            $state.pending = @{ v = 1; kind = 'response'; id = $request.id; status = 'error'; text = 'The host could not prepare the workspace or start Codex. Check its worker log and Codex installation.'; finished = [DateTime]::UtcNow.ToString('o') }
                             $state.active = $null; Write-CodeJson $statePath $state
                             throw
                         }
@@ -405,5 +450,13 @@ function Invoke-CodeWorker {
         $lock.Dispose()
     }
 }
+function Publish-CodeResult {
+    [CmdletBinding()]
+    param([Parameter(Mandatory)][ValidatePattern('^[a-f0-9]{32}$')][string]$RequestId)
+    $config = Get-CodeConfig
+    $state = Get-Content -LiteralPath (Join-Path $config.stateDirectory 'worker-state.json') -Raw | ConvertFrom-Json
+    if ($state.active -or $state.pending) { throw 'Wait until the worker finishes its current request before retrying publication.' }
+    Publish-CodeChanges $config (Join-Path $config.stateDirectory ('runs\' + $RequestId)) $RequestId $null
+}
 $ExecutionContext.SessionState.Module.OnRemove = { if ($null -ne $script:ClipKey) { $script:ClipKey.Dispose() } }
-Export-ModuleMember -Function AskCode, GetCode, Install-GithubCode, Set-CodeConfigPath, Start-CodeWorker, Stop-CodeWorker, Get-CodeWorker, Invoke-CodeWorker
+Export-ModuleMember -Function AskCode, GetCode, Install-GithubCode, Set-CodeConfigPath, Start-CodeWorker, Stop-CodeWorker, Get-CodeWorker, Invoke-CodeWorker, Publish-CodeResult
