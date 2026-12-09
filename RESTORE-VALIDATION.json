@@ -1,0 +1,18 @@
+{
+    "date":  "2026-12-09",
+    "archiveSha256":  "179278f29fcb72193e6d6b53fac154f3ca99bf94bae27fcce59c9bf504c663f7",
+    "sourceCommit":  "13aadc18ff71cb889c170162db649e4a50942300",
+    "zipSourceFilesVerified":  7427,
+    "multipartRestoreVerified":  true,
+    "extractedPackageBuildVerified":  true,
+    "extractionPathContainedSpaces":  true,
+    "maven":  "3.9.12",
+    "java":  "21.0.9",
+    "mavenOffline":  true,
+    "upstreamSuccessfulModules":  44,
+    "upstreamTestExecutionSkipped":  true,
+    "webgateTestsPassed":  6,
+    "warPackageChecksPassed":  13,
+    "deploymentPerformed":  false,
+    "applicationDatabaseContacted":  false
+}

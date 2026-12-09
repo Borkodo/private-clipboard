@@ -1,0 +1,115 @@
+{
+  "version": 1,
+  "archive": "geoserver-3.0.2-offline.zip",
+  "bytes": 954745748,
+  "sha256": "179278f29fcb72193e6d6b53fac154f3ca99bf94bae27fcce59c9bf504c663f7",
+  "sourceCommit": "13aadc18ff71cb889c170162db649e4a50942300",
+  "fileCount": 7428,
+  "parts": [
+    {
+      "file": "geoserver-3.0.2-offline.zip.part001",
+      "bytes": 47185920,
+      "sha256": "00db88db8c0caf4f59e9a0665fbe63dc75a5320bb1c4232ab11bfd7afcb651f6"
+    },
+    {
+      "file": "geoserver-3.0.2-offline.zip.part002",
+      "bytes": 47185920,
+      "sha256": "289c2a21346586a9a6ce78573cc5a2b127fb1d349fc54b9734d04e45ee493e9e"
+    },
+    {
+      "file": "geoserver-3.0.2-offline.zip.part003",
+      "bytes": 47185920,
+      "sha256": "88d5931f59be07593abd5163f612f626faf661c49d17d2d3894d6ddf8d30c821"
+    },
+    {
+      "file": "geoserver-3.0.2-offline.zip.part004",
+      "bytes": 47185920,
+      "sha256": "dd150860dc17a62fd5391fd6d7a36443d4a2e3ee4ec0997525c7f42705e49806"
+    },
+    {
+      "file": "geoserver-3.0.2-offline.zip.part005",
+      "bytes": 47185920,
+      "sha256": "3739bcdd31ec2495228a134e1c31aa06b0a3ea5a95bd56f72a7dc6f9e8a01cb7"
+    },
+    {
+      "file": "geoserver-3.0.2-offline.zip.part006",
+      "bytes": 47185920,
+      "sha256": "b900be85018c211ca49a72efe77b8bbb36a0676a578588b9c61eedaa4a0ca6cd"
+    },
+    {
+      "file": "geoserver-3.0.2-offline.zip.part007",
+      "bytes": 47185920,
+      "sha256": "ec7b48257ff9205943a87094b37d9cae0e83b8f109c96477b9cc281bdbeefb25"
+    },
+    {
+      "file": "geoserver-3.0.2-offline.zip.part008",
+      "bytes": 47185920,
+      "sha256": "fa343a3717988ffc6da55ea18acdf1a27e282787b2bc5ff6fc1ad5dc7b25bd23"
+    },
+    {
+      "file": "geoserver-3.0.2-offline.zip.part009",
+      "bytes": 47185920,
+      "sha256": "d47bff9c6f54553dc3330375433dc14fa715a1576031e6accb1cfb430123c30a"
+    },
+    {
+      "file": "geoserver-3.0.2-offline.zip.part010",
+      "bytes": 47185920,
+      "sha256": "eabdfea08f9cfc34cf551138a2f3182e52d8f19c399891b61378045aa95a7493"
+    },
+    {
+      "file": "geoserver-3.0.2-offline.zip.part011",
+      "bytes": 47185920,
+      "sha256": "f6717add65d694ea63b525169c155a7bd2ea86c359cf6aff268662012bbb5709"
+    },
+    {
+      "file": "geoserver-3.0.2-offline.zip.part012",
+      "bytes": 47185920,
+      "sha256": "1f8a378f47cbc07f116705fdc98870f0ed6069cb324bcebfc079679f4928322d"
+    },
+    {
+      "file": "geoserver-3.0.2-offline.zip.part013",
+      "bytes": 47185920,
+      "sha256": "1762757cc2c9b1ea8425d9c7d23a8017d20f4705887036f0af0586612f3e8335"
+    },
+    {
+      "file": "geoserver-3.0.2-offline.zip.part014",
+      "bytes": 47185920,
+      "sha256": "a0968cd5ff184cd3c5a1ce1483ee7531cc3084672c5031dcc00ebb214ab42be1"
+    },
+    {
+      "file": "geoserver-3.0.2-offline.zip.part015",
+      "bytes": 47185920,
+      "sha256": "35365e3a0448a6eda5de8c694e271d4601a5d410be46aeba9b43b0344570aa3b"
+    },
+    {
+      "file": "geoserver-3.0.2-offline.zip.part016",
+      "bytes": 47185920,
+      "sha256": "156b76d74eab86fcb2c501ef95c3f3a33fa63ba8833514f2affbdf80b6b08ef5"
+    },
+    {
+      "file": "geoserver-3.0.2-offline.zip.part017",
+      "bytes": 47185920,
+      "sha256": "aafd45b03dad447ec7d818a49008f2cfa27b26ac0ddc0f09faec16104278e649"
+    },
+    {
+      "file": "geoserver-3.0.2-offline.zip.part018",
+      "bytes": 47185920,
+      "sha256": "d2811b032ae2d69e262b585edaf6b66e7aceb3cd33c3609d56454dad64e95405"
+    },
+    {
+      "file": "geoserver-3.0.2-offline.zip.part019",
+      "bytes": 47185920,
+      "sha256": "6456a062cde6b93d23ed49421d31cf6cf2bfe063b416858a758ac59cd307835d"
+    },
+    {
+      "file": "geoserver-3.0.2-offline.zip.part020",
+      "bytes": 47185920,
+      "sha256": "9ef69509d1e945d7f8bc5e75e69f0bfea7ca421303d5877a1cf3868861887567"
+    },
+    {
+      "file": "geoserver-3.0.2-offline.zip.part021",
+      "bytes": 11027348,
+      "sha256": "31b506b4129cc2c40356c92fcf82f194401b37ef494b341ce7f51af5e3d9c63f"
+    }
+  ]
+}

@@ -1,0 +1,66 @@
+Running upstream-clean-install. Log: C:\Users\bkosi\WorkProjects\SMAPS\.local-checks\offline
+restored\build-logs\20261209-161001\upstream-clean-install.log
+[INFO] Theme Module ....................................... SUCCESS [  0.334 s]
+[INFO] GeoServer Web Modules .............................. SUCCESS [  0.022 s]
+[INFO] Core UI Module ..................................... SUCCESS [ 10.320 s]
+[INFO] WMS UI Module ...................................... SUCCESS [  4.562 s]
+[INFO] GWC UI Module ...................................... SUCCESS [  4.579 s]
+[INFO] WFS UI Module ...................................... SUCCESS [  2.895 s]
+[INFO] Demos Module ....................................... SUCCESS [  3.835 s]
+[INFO] WCS UI Module ...................................... SUCCESS [  3.735 s]
+[INFO] Security UI Modules ................................ SUCCESS [  0.043 s]
+[INFO] Security UI Core Module ............................ SUCCESS [  5.338 s]
+[INFO] Security UI JDBC Module ............................ SUCCESS [  2.856 s]
+[INFO] Security UI LDAP Module ............................ SUCCESS [  3.200 s]
+[INFO] REST UI Module ..................................... SUCCESS [  2.650 s]
+[INFO] GeoServer Web Application .......................... SUCCESS [  4.252 s]
+[INFO] Community Space .................................... SUCCESS [  0.028 s]
+[INFO] Web Coverage Service 1.0 Extension Module .......... SUCCESS [  3.329 s]
+[INFO] ------------------------------------------------------------------------
+[INFO] BUILD SUCCESS
+[INFO] ------------------------------------------------------------------------
+[INFO] Total time:  02:40 min
+[INFO] Finished at: 2026-12-09T11:12:43-05:00
+[INFO] ------------------------------------------------------------------------
+Running webgate-clean-install. Log: C:\Users\bkosi\WorkProjects\SMAPS\.local-checks\offline
+restored\build-logs\20261209-161001\webgate-clean-install.log
+[INFO] --- clean:3.2.0:clean (default-clean) @ geoserver-webgate ---
+[INFO] Deleting C:\Users\bkosi\WorkProjects\SMAPS\upgrade-geoserver-3.0.2\target
+[INFO]
+[INFO] --- antrun:3.1.0:run (copy-webgate-core) @ geoserver-webgate ---
+[INFO] Executing tasks
+[INFO]      [copy] Copying 1 file to C:\Users\bkosi\WorkProjects\SMAPS\upgrade-geoserver-3.0.2\target\dist
+[INFO]      [copy] Copying 219 files to C:\Users\bkosi\WorkProjects\SMAPS\upgrade-geoserver-3.0.2\target\dist\lib
+[INFO] Executed tasks
+[INFO]
+[INFO] --- install:3.1.2:install (default-install) @ geoserver-webgate ---
+[INFO] Installing C:\Users\bkosi\WorkProjects\SMAPS\upgrade-geoserver-3.0.2\pom.xml to C:\Users\bkosi\WorkProjects\SMAPS\.local-checks\offline restored\repository\com\snc\macefusion\geoserver-webgate\1.0\geoserver-webgate-1.0.pom
+[INFO] ------------------------------------------------------------------------
+[INFO] Reactor Summary:
+[INFO]
+[INFO] GeoServer WebGate Security Plugin 3.0.2 ............ SUCCESS [ 11.044 s]
+[INFO] geoserver-webgate 1.0 .............................. SUCCESS [  0.435 s]
+[INFO] ------------------------------------------------------------------------
+[INFO] BUILD SUCCESS
+[INFO] ------------------------------------------------------------------------
+[INFO] Total time:  11.650 s
+[INFO] Finished at: 2026-12-09T11:12:55-05:00
+[INFO] ------------------------------------------------------------------------
+Running create-war. Log: C:\Users\bkosi\WorkProjects\SMAPS\.local-checks\offline
+restored\build-logs\20261209-161001\create-war.log
+Created C:\Users\bkosi\WorkProjects\SMAPS\upgrade-geoserver-3.0.2\install\geoserver.war
+PASS: WAR contains gs-main-3.0.2.jar
+PASS: WAR contains gs-sec-webgate-3.0.2.jar
+PASS: WAR contains gt-main-35.2.jar
+PASS: WAR contains gwc-core-2.0.2.jar
+PASS: WAR contains postgresql-42.7.14.jar
+PASS: WAR contains log4j-api-2.26.1.jar
+PASS: WAR contains log4j-core-2.26.1.jar
+PASS: WAR has no superseded GeoServer, PostgreSQL or Log4j JARs
+PASS: Legacy GX OAuth filter is absent
+PASS: Servlet descriptor uses Jakarta Servlet 6.1
+PASS: Remote IP resolution precedes security filters
+PASS: SMAPS CORS mapping is enabled
+PASS: Packaged security chains reference WebGate
+Offline build complete: C:\Users\bkosi\WorkProjects\SMAPS\upgrade-geoserver-3.0.2\install\geoserver.war
+No deployment or application database test was performed.
